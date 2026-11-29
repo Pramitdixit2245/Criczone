@@ -1,4 +1,4 @@
-import { Player, Team } from '../models/index.js';
+﻿import { Player, Team } from '../models/index.js';
 
 // ctx = lookup tables built once per request: players by id, teams by id, batting lineup per team.
 export const mk = (players, teams) => {
@@ -36,7 +36,7 @@ export function card(inn, c, overs = 10) {
     let t = N(bow) + ' to ' + B.name + ', ';
     if (x.wicket) {
       w++; W.w++;
-      B.out = (x.kind === 'caught' ? 'c ' + N(x.fielder) + ' b ' : x.kind === 'lbw' ? 'lbw b ' : 'b ') + N(bow);
+      B.out = x.kind === 'caught' ? 'c ' + N(x.fielder) + ' b ' + N(bow) : x.kind === 'lbw' ? 'lbw b ' + N(bow) : x.kind === 'bowled' ? 'b ' + N(bow) : 'out';
       fow.push(tot + '/' + w + ' (' + B.name + ', ' + ovs(lb) + ' ov)');
       t += 'OUT! ' + B.out;
       if (w < wk && nx < bt.length) { a = nx++; en(a); }
@@ -82,3 +82,4 @@ export function present(m, c, lite = false) {
     })
   };
 }
+

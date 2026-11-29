@@ -1,13 +1,31 @@
-import mongoose from 'mongoose';
+﻿import mongoose from 'mongoose';
 const { Schema, model } = mongoose, ref = n => ({ type: Schema.Types.ObjectId, ref: n });
 
 export const User = model('User', new Schema({
   name: { type: String, required: true, trim: true },
   email: { type: String, required: true, unique: true, lowercase: true },
   password: { type: String, required: true },
-  role: { type: String, enum: ['admin', 'scorer'], default: 'scorer' },
+  role: { type: String, enum: ['admin', 'host', 'scorer', 'fan'], default: 'fan' },
   active: { type: Boolean, default: true }
 }, { timestamps: true }));
+
+export const HostApplication = model('HostApplication', new Schema({
+  user: { ...ref('User'), required: true },
+  organization: { type: String, required: true, trim: true },
+  tournamentName: { type: String, required: true, trim: true },
+  city: { type: String, required: true, trim: true },
+  experience: { type: String, default: '' },
+  contact: { type: String, default: '' },
+  message: { type: String, default: '' },
+  status: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending' },
+  reviewedBy: ref('User'),
+  reviewedAt: Date
+}, { timestamps: true }));
+
+HostApplication.schema.index(
+  { user: 1, status: 1 },
+  { unique: true, partialFilterExpression: { status: 'pending' } }
+);
 
 export const Team = model('Team', new Schema({
   name: { type: String, required: true, trim: true },
@@ -20,17 +38,21 @@ export const Player = model('Player', new Schema({
   name: { type: String, required: true, trim: true },
   role: { type: String, enum: ['Batter', 'Wicketkeeper', 'All-rounder', 'Bowler'], default: 'Batter' },
   team: { ...ref('Team'), required: true },
-  order: { type: Number, default: 99 }   // batting order inside the team
+  order: { type: Number, default: 99 }
 }));
 
 export const Tournament = model('Tournament', new Schema({
   name: { type: String, required: true },
   format: { type: String, default: 'T10' },
   season: String,
-  teams: [ref('Team')]
-}));
+  teams: [ref('Team')],
+  owner: ref('User'),
+  teamLimit: { type: Number, default: 8, min: 2, max: 32 },
+  location: String,
+  description: String,
+  status: { type: String, enum: ['upcoming', 'live', 'completed'], default: 'upcoming' }
+}, { timestamps: true }));
 
-// Innings and deliveries are embedded in the match document so a whole scorecard loads in one query.
 const Delivery = new Schema({
   bowler: { ...ref('Player'), required: true },
   runs: { type: Number, default: 0, min: 0, max: 6 },
@@ -41,8 +63,10 @@ const Delivery = new Schema({
 }, { _id: false });
 
 const Innings = new Schema({
-  battingTeam: ref('Team'), bowlingTeam: ref('Team'),
-  target: Number, deliveries: [Delivery]
+  battingTeam: ref('Team'),
+  bowlingTeam: ref('Team'),
+  target: Number,
+  deliveries: [Delivery]
 }, { _id: false });
 
 export const Match = model('Match', new Schema({
@@ -55,5 +79,6 @@ export const Match = model('Match', new Schema({
   status: { type: String, enum: ['upcoming', 'live', 'done'], default: 'upcoming' },
   toss: String,
   scorers: [ref('User')],
+  host: ref('User'),
   innings: [Innings]
 }, { timestamps: true }));
